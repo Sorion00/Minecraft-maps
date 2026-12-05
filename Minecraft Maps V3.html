@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#263b25"><title>Minecraft Maps</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--dark:#20351f;--green:#34552d;--lime:#a5d866;--cream:#fff8df;--gold:#e5c46b;--shadow:0 4px 0 #172416,0 7px 18px #17241670}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#1c2b1b;color:var(--cream)}
+button,input{font:inherit}button{border:2px solid #172416;border-radius:4px;background:linear-gradient(#b1e36c,#80b94b);color:#1d2b18;font-weight:900;padding:10px 13px;box-shadow:inset 0 -4px #568331,var(--shadow);cursor:pointer}button:active{transform:translateY(2px);box-shadow:inset 0 -2px #568331,0 2px 0 #172416}
+#map{position:absolute;inset:0;z-index:0;background:#dce8cf}
+.leaflet-tile{filter:saturate(.88) contrast(1.03)}
+.leaflet-marker-icon{image-rendering:pixelated}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#f8f2d9;color:#20301c;border:2px solid #263b25;border-radius:3px}
+.leaflet-popup-content{font-weight:700}
+
+.leaflet-control-attribution{font-size:9px!important}
+.topbar{position:absolute;z-index:500;top:14px;left:14px;right:14px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.searchcard{pointer-events:auto;display:flex;align-items:center;gap:9px;flex:1;max-width:760px;background:#f8f2d9;color:#20301c;border:3px solid #1c2b19;border-radius:5px;padding:8px;box-shadow:var(--shadow)}
+.logo{font-size:25px;line-height:1}.searchcol{flex:1;min-width:0}.searchcol input{border:0;background:transparent;outline:0;width:100%;font-size:15px;color:#20301c;padding:3px}.searchhint{font-size:10px;color:#6b765d}.searchcard button{padding:9px 12px}
+.topactions{display:flex;gap:8px;pointer-events:auto}.square{width:46px;height:46px;padding:0;font-size:19px}
+#results{position:absolute;z-index:900;top:76px;left:72px;width:min(560px,calc(100vw - 90px));max-height:240px;overflow:auto;background:#f8f2d9;color:#20301c;border:3px solid #1c2b19;box-shadow:var(--shadow);display:none}
+.result{padding:11px;border-bottom:1px solid #c8c0a3;cursor:pointer;font-size:13px}.result:hover{background:#e2edc8}
+.maptools{position:absolute;z-index:400;right:14px;top:84px;display:flex;flex-direction:column;gap:9px}
+.toolbtn{width:46px;height:46px;padding:0;font-size:19px;background:linear-gradient(#f8f2d9,#d9d0ad);box-shadow:var(--shadow)}
+.brandtag{position:absolute;z-index:400;left:14px;top:84px;background:#263b25eF;border:2px solid #172416;padding:6px 10px;font-size:11px;font-weight:900;letter-spacing:1px;box-shadow:var(--shadow)}
+.bottomcard{position:absolute;z-index:450;left:14px;bottom:14px;width:min(410px,calc(100vw - 28px));background:#294326f5;border:3px solid #172416;box-shadow:var(--shadow);border-radius:5px;overflow:hidden;max-height:min(52vh,470px);display:flex;flex-direction:column;transition:max-height .2s ease}
+.bottomcard.collapsed{max-height:48px}
+.cardhead{cursor:pointer;min-height:38px}
+.cardhead .collapseMark{font-size:13px;color:#cfe7ad}
+
+.handle{height:5px;width:42px;border-radius:8px;background:#8ba56d;margin:8px auto 2px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;padding:8px 13px 5px}
+.cardtitle{font-weight:1000;letter-spacing:.7px;font-size:13px}.gpsstate{font-size:10px;color:#d4e9a9}
+.cardbody{padding:8px 13px 13px;overflow:auto}.muted{font-size:11px;color:#c3d0b1;line-height:1.45}
+.quickrow{display:flex;gap:8px;margin-top:10px}.quickrow button{flex:1;font-size:11px;padding:9px 7px}
+#routePanel{display:none}\n#placePanel{display:none}\n.placeName{font-size:17px;font-weight:950;line-height:1.2}\n.placeAddress{font-size:11px;color:#c3d0b1;margin-top:3px}\n.placeActions{display:flex;gap:7px;margin-top:10px}\n.placeActions button{flex:1;font-size:11px;padding:10px 6px}\n#routePreview{display:none;border-top:1px solid #536e48;margin-top:10px;padding-top:9px}.routebig{font-size:25px;font-weight:1000;color:#d8f6a8}.routemeta{font-size:12px;color:#e4e9d4}.routebuttons{display:flex;gap:7px;margin:9px 0}.routebuttons button{flex:1;font-size:10px;padding:8px 5px}
+#steps{max-height:140px;overflow:auto}.step{padding:7px 0;border-top:1px solid #536e48;font-size:12px;line-height:1.35}
+#navbanner{display:none;position:absolute;z-index:600;top:88px;left:14px;right:72px;max-width:560px;background:#31582c;border:3px solid #172416;box-shadow:var(--shadow);padding:11px 14px}
+#navmaneuver{font-size:21px;font-weight:1000}#navroad{font-size:12px;color:#d5e8b8}
+#toast{position:absolute;z-index:1000;left:50%;bottom:18px;transform:translateX(-50%);background:#1d301b;border:2px solid #91bd5d;padding:9px 13px;font-size:12px;display:none;max-width:90%;text-align:center}
+@media(max-width:600px){
+ .topbar{top:8px;left:8px;right:8px;gap:6px}.searchcard{padding:6px;gap:6px}.logo{font-size:21px}.searchcard input{font-size:14px}.searchcard button{font-size:11px;padding:9px 8px}.topactions{gap:5px}.square{width:40px;height:42px}
+ #results{top:62px;left:44px;width:calc(100vw - 60px)}
+ .brandtag{top:62px;left:8px;font-size:9px}.maptools{right:8px;top:112px}.toolbtn{width:41px;height:41px}
+ .bottomcard{left:8px;right:8px;bottom:8px;width:auto;max-height:48vh}.cardhead{padding-top:6px}
+ #navbanner{top:111px;left:8px;right:58px;padding:9px 11px}#navmaneuver{font-size:18px}
+}
+</style></head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+ <div class="searchcard">
+  <div class="logo">⛏️</div>
+  <div class="searchcol"><input id="destination" placeholder="Cerca qui: città, indirizzo, luogo…" autocomplete="off"><div class="searchhint">MINECRAFT MAPS · ESPLORA IL MONDO REALE</div></div>
+  <button id="searchBtn">CERCA</button>
+ </div>
+ <div class="topactions"><button class="square" id="layersBtn" title="Cambia mappa">🗺️</button></div>
+</div>
+<div id="results"></div>
+<div class="brandtag">🟩 MAPPA DEL MONDO · LIVE</div>
+<div id="navbanner"><div id="navmaneuver">➜ Prosegui</div><div id="navroad">Preparazione del percorso…</div></div>
+<div class="maptools">
+ <button class="toolbtn" id="locateBtn" title="La mia posizione">◎</button>
+ <button class="toolbtn" id="zoomIn" title="Ingrandisci">＋</button>
+ <button class="toolbtn" id="zoomOut" title="Riduci">－</button>
+</div>
+<div class="bottomcard">
+ <div class="handle"></div>
+ <div class="cardhead" id="cardHead"><div class="cardtitle" id="cardTitle">🧭 PRONTO A PARTIRE</div><div style="display:flex;align-items:center;gap:12px"><div class="gpsstate" id="gpsStatus">● GPS non attivo</div><div class="collapseMark" id="collapseMark">⌄</div></div></div>
+ <div class="cardbody" id="homePanel">
+  <div style="font-weight:800;font-size:14px">Cerca un luogo per iniziare</div>
+  <div class="muted">La mappa è pronta. Tocca ◎ per centrare la tua posizione oppure cerca una destinazione qui sopra.</div>
+ </div>
+ <div class="cardbody" id="placePanel">
+  <div class="placeName" id="placeName">Destinazione</div><div class="placeAddress" id="placeAddress"></div>
+  <div id="routePreview">
+   <div class="routebig" id="distance">—</div><div class="routemeta" id="duration">Calcolo del percorso…</div>
+   <div id="steps"></div>
+  </div>
+  <div class="placeActions"><button id="startNav">▶ AVVIA NAVIGAZIONE</button><button id="closePlace" class="secondary">✕</button></div>
+  <div class="muted" style="margin-top:7px">Le indicazioni vocali si attivano quando avvii il viaggio.</div>
+ </div>
+ <div class="cardbody" id="routePanel" style="display:none">
+  <div class="routebig" id="navDistance">—</div><div class="routemeta" id="navDuration">Navigazione attiva</div>
+  <div class="routebuttons"><button id="voiceBtn">🔊 RIPETI VOCE</button><button id="stopNav" class="secondary">✕ TERMINA</button></div>
+  <div class="muted">Segui le indicazioni sul banner in alto. La posizione GPS viene aggiornata durante il viaggio.</div>
+ </div>
+</div>
+<div id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:false}).setView([41.9,12.5],6);
+L.control.zoom({position:'bottomright'}).addTo(map);
+const streets=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+let current=null,destination=null,currentMarker=null,destMarker=null,routeLine=null,routeOutline=null,routeSteps=[],watchId=null,activeRoute=false,nextStepIndex=0,placeLabel='';
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',3500)}
+function icon(emoji){return L.divIcon({className:'',html:`<div style="font-size:28px;filter:drop-shadow(2px 3px 0 #1b2b18);image-rendering:pixelated">${emoji}</div>`,iconSize:[34,38],iconAnchor:[17,32]})}
+function setStatus(t){$('gpsStatus').textContent=t}
+function setCurrent(lat,lon,zoom=true){current=[lat,lon];if(currentMarker){currentMarker.setLatLng(current)}else{currentMarker=L.marker(current,{icon:icon('🧍')}).addTo(map).bindPopup('📍 La tua posizione')}if(zoom)map.setView(current,16);setStatus('● GPS ATTIVO')}
+function locate(){if(!navigator.geolocation){toast('GPS non supportato');return}setStatus('● RICERCA…');navigator.geolocation.getCurrentPosition(p=>{setCurrent(p.coords.latitude,p.coords.longitude);document.querySelector('.bottomcard').classList.add('collapsed');$('collapseMark').textContent='⌃';toast('Posizione trovata')},e=>{setStatus('● GPS NON DISPONIBILE');toast('Controlla i permessi di posizione del browser')},{enableHighAccuracy:true,timeout:16000,maximumAge:4000})}
+$('locateBtn').onclick=locate;
+$('zoomIn').onclick=()=>map.zoomIn();$('zoomOut').onclick=()=>map.zoomOut();
+$('layersBtn').onclick=()=>{if(map.hasLayer(streets)){map.removeLayer(streets);satellite.addTo(map);toast('Vista satellitare')}else{map.removeLayer(satellite);streets.addTo(map);toast('Mappa stradale')}};
+$('cardHead').onclick=()=>{const c=document.querySelector('.bottomcard');c.classList.toggle('collapsed');$('collapseMark').textContent=c.classList.contains('collapsed')?'⌃':'⌄'};
+async function geocode(q){
+ const photon='https://photon.komoot.io/api/?limit=7&lang=it&q='+encodeURIComponent(q);
+ try{const r=await fetch(photon,{headers:{'Accept':'application/json'}});if(!r.ok)throw Error();const j=await r.json();if(j.features?.length)return j.features.map(f=>{const p=f.properties,c=f.geometry.coordinates;return {lat:c[1],lon:c[0],name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||q}})}catch(e){}
+ const nom='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=7&accept-language=it&q='+encodeURIComponent(q);
+ const r=await fetch(nom,{headers:{'Accept':'application/json'}});if(!r.ok)throw Error('Geocoding non disponibile');const j=await r.json();return j.map(x=>({lat:Number(x.lat),lon:Number(x.lon),name:x.display_name||q}));
+}
+async function search(){
+ const q=$('destination').value.trim();if(!q)return;$('searchBtn').textContent='…';
+ try{
+  const results=await geocode(q),box=$('results');box.innerHTML='';
+  if(!results.length){box.style.display='block';box.textContent='Nessun luogo trovato. Prova con un indirizzo più preciso.';return}
+  results.forEach(item=>{const el=document.createElement('div');el.className='result';el.textContent='📍 '+item.name;el.onclick=()=>selectDestination([item.lat,item.lon],item.name);box.appendChild(el)});box.style.display='block';
+ }catch(e){toast('Ricerca non disponibile. Controlla Internet o riprova tra poco.')}
+ finally{$('searchBtn').textContent='CERCA'}
+}
+function selectDestination(ll,name){
+ destination=ll;placeLabel=name;
+ if(destMarker)map.removeLayer(destMarker);
+ destMarker=L.marker(ll,{icon:icon('📍')}).addTo(map).bindPopup('🏁 '+name).openPopup();
+ $('destination').value=name;$('results').style.display='none';$('placeName').textContent=name.split(',')[0];$('placeAddress').textContent=name;
+ $('homePanel').style.display='none';$('routePanel').style.display='none';$('placePanel').style.display='block';$('routePreview').style.display='none';
+ $('cardTitle').textContent='📍 DESTINAZIONE';document.querySelector('.bottomcard').classList.remove('collapsed');$('collapseMark').textContent='⌄';
+ map.setView(ll,15);
+ if(current)calculateRoute();else toast('Premi ◎ per trovare la tua posizione e calcolare il percorso');
+}
+$('searchBtn').onclick=search;$('destination').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+async function calculateRoute(){
+ if(!current||!destination)return;
+ try{
+  const url=`https://router.project-osrm.org/route/v1/driving/${current[1]},${current[0]};${destination[1]},${destination[0]}?overview=full&geometries=geojson&steps=true`;
+  const r=await fetch(url);if(!r.ok)throw Error();const d=await r.json();if(d.code!=='Ok')throw Error();
+  const route=d.routes[0];if(routeLine)map.removeLayer(routeLine);if(routeOutline)map.removeLayer(routeOutline);
+  routeOutline=L.geoJSON(route.geometry,{style:{color:'#243c1d',weight:11,opacity:.9}}).addTo(map);
+  routeLine=L.geoJSON(route.geometry,{style:{color:'#a7d95c',weight:6,opacity:1}}).addTo(map);
+  map.fitBounds(routeLine.getBounds(),{padding:[90,90]});
+  $('distance').textContent=(route.distance/1000).toFixed(1)+' km';$('duration').textContent='🚗 '+Math.round(route.duration/60)+' min · tempo stimato in auto';
+  $('routePreview').style.display='block';
+  routeSteps=route.legs.flatMap(l=>l.steps).map(s=>({text:instruction(s),distance:s.distance,location:s.maneuver?.location}));
+  $('steps').innerHTML=routeSteps.slice(0,4).map((s,i)=>`<div class="step"><b>${i+1}.</b> ${esc(s.text)} <span style="color:#c3d0b1">· ${dist(s.distance)}</span></div>`).join('');
+  $('startNav').textContent='▶ AVVIA NAVIGAZIONE';
+ }catch(e){$('routePreview').style.display='none';toast('Non riesco a calcolare il percorso adesso. Riprova tra poco.')}
+}
+function instruction(s){const m=s.maneuver||{},t=m.type||'continue',mod=(m.modifier||'').replace(/-/g,' '),road=s.name?' su '+s.name:'';let words={depart:'Parti',arrive:'Sei arrivato a destinazione',turn:'Svolta','new name':'Continua',merge:'Immettiti',fork:'Prendi la diramazione',roundabout:'Alla rotonda',exit:'Esci',continue:'Prosegui','end of road':'Alla fine della strada'};let x=words[t]||'Prosegui';if(['turn','continue','fork','roundabout'].includes(t)&&mod)x+=' '+mod;return x+road}
+function dist(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function speak(text){if(!('speechSynthesis'in window)){toast('Sintesi vocale non supportata dal browser');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='it-IT';u.rate=1;speechSynthesis.speak(u)}
+function startNavigation(){
+ if(!routeSteps.length){toast('Prima attendi il calcolo del percorso');return}
+ activeRoute=true;nextStepIndex=0;
+ $('placePanel').style.display='none';$('routePanel').style.display='block';$('cardTitle').textContent='🧭 NAVIGAZIONE';$('navbanner').style.display='block';
+ $('navDistance').textContent=$('distance').textContent;$('navDuration').textContent='Verso '+placeLabel.split(',')[0];
+ document.querySelector('.bottomcard').classList.remove('collapsed');announceStep(0);
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+ if(navigator.geolocation)watchId=navigator.geolocation.watchPosition(p=>{
+  const pos=[p.coords.latitude,p.coords.longitude];setCurrent(pos[0],pos[1],false);map.panTo(pos,{animate:true,duration:.5});
+  if(activeRoute)advanceByLocation(pos);
+ },()=>{}, {enableHighAccuracy:true,maximumAge:3000,timeout:12000});
+}
+function announceStep(i){if(!routeSteps[i])return;$('navmaneuver').textContent='➜ '+routeSteps[i].text;$('navroad').textContent='Indicazione '+(i+1)+' di '+routeSteps.length+' · '+dist(routeSteps[i].distance);speak(routeSteps[i].text)}
+function advanceByLocation(pos){if(nextStepIndex>=routeSteps.length-1)return;const step=routeSteps[nextStepIndex+1],loc=step.location;if(!loc)return;const d=map.distance(pos,[loc[1],loc[0]]);if(d<65){nextStepIndex++;announceStep(nextStepIndex)}}
+$('startNav').onclick=startNavigation;
+$('voiceBtn').onclick=()=>{if(activeRoute&&routeSteps[nextStepIndex])speak(routeSteps[nextStepIndex].text);else if(routeSteps.length)speak(routeSteps.map(s=>s.text).join('. '))};
+$('stopNav').onclick=()=>{activeRoute=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if('speechSynthesis'in window)speechSynthesis.cancel();$('navbanner').style.display='none';$('routePanel').style.display='none';$('placePanel').style.display='block';$('cardTitle').textContent='📍 DESTINAZIONE'};
+$('closePlace').onclick=()=>{$('placePanel').style.display='none';$('homePanel').style.display='block';$('cardTitle').textContent='🧭 PRONTO A PARTIRE'};
+$('clearBtn')?.addEventListener('click',()=>{activeRoute=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if('speechSynthesis'in window)speechSynthesis.cancel();destination=null;routeSteps=[];if(destMarker)map.removeLayer(destMarker);if(routeLine)map.removeLayer(routeLine);if(routeOutline)map.removeLayer(routeOutline);$('navbanner').style.display='none';$('placePanel').style.display='none';$('routePanel').style.display='none';$('homePanel').style.display='block';$('cardTitle').textContent='🧭 PRONTO A PARTIRE';$('destination').value='';$('results').style.display='none'});
+</script></script></body></html>
